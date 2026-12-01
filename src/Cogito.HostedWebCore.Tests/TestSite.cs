@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Threading;
+using System.Xml.Linq;
 
 using Cogito.IIS.Configuration;
 using Cogito.Web.Configuration;
@@ -71,12 +74,68 @@ namespace Cogito.HostedWebCore.Tests
             return builder;
         }
 
-        public void ConfigureSite(AppHostConfigurator config) => config
-            .Site(1, s => s
+        public void ConfigureSite(AppHostConfigurator config)
+        {
+            RemoveMissingModules(config.Element);
+
+            config.Site(1, s => s
                 .RemoveBindings()
                 .AddHttpBinding("localhost", Port)
                 .Application("/", a => a
                     .VirtualDirectory("/", v => v.UsePhysicalPath(SiteDirectory))));
+        }
+
+        /// <summary>
+        /// The template comes from a machine with most IIS features installed. Removes what this machine lacks: native
+        /// modules whose DLL is missing, with their entries in module lists and handlers, and ISAPI filters and script
+        /// processors whose file is missing. The server refuses to start a configuration that names a missing file.
+        /// </summary>
+        /// <param name="root"></param>
+        static void RemoveMissingModules(XElement root)
+        {
+            bool Missing(string path) => string.IsNullOrWhiteSpace(path) == false && File.Exists(Environment.ExpandEnvironmentVariables(path)) == false;
+
+            var missing = root
+                .Elements("system.webServer")
+                .Elements("globalModules")
+                .Elements("add")
+                .Where(i => Missing((string)i.Attribute("image")))
+                .ToList();
+            var names = new HashSet<string>(missing.Select(i => (string)i.Attribute("name")));
+            missing.ForEach(i => i.Remove());
+
+            // native entries in module lists refer to global modules by name; managed entries have a type
+            root.Descendants("modules")
+                .Elements("add")
+                .Where(i => i.Attribute("type") == null && names.Contains((string)i.Attribute("name")))
+                .ToList()
+                .ForEach(i => i.Remove());
+
+            foreach (var handler in root.Descendants("handlers").Elements("add").ToList())
+            {
+                if (Missing((string)handler.Attribute("scriptProcessor")))
+                {
+                    handler.Remove();
+                    continue;
+                }
+
+                var modules = (string)handler.Attribute("modules");
+                if (modules == null)
+                    continue;
+
+                var kept = modules.Split(',').Select(i => i.Trim()).Where(i => names.Contains(i) == false).ToArray();
+                if (kept.Length == 0)
+                    handler.Remove();
+                else
+                    handler.SetAttributeValue("modules", string.Join(",", kept));
+            }
+
+            root.Descendants("isapiFilters")
+                .Elements("filter")
+                .Where(i => Missing((string)i.Attribute("path")))
+                .ToList()
+                .ForEach(i => i.Remove());
+        }
 
         public void ConfigureCompilation(WebConfigurator config) => config
             .SystemWeb(w => w

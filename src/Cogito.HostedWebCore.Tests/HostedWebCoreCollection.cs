@@ -33,17 +33,39 @@ namespace Cogito.HostedWebCore.Tests
     }
 
     /// <summary>
-    /// A test that starts the IIS Hostable Web Core, so it runs only where that feature is installed.
+    /// A test that starts the IIS Hostable Web Core and serves static files, so it runs only where both are installed.
     /// </summary>
-    public sealed class HostedWebCoreFactAttribute : FactAttribute
+    public class HostedWebCoreFactAttribute : FactAttribute
     {
+
+        protected static bool Exists(string path) => File.Exists(Environment.ExpandEnvironmentVariables(path));
 
         public HostedWebCoreFactAttribute()
         {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) == false)
                 Skip = "Needs Windows.";
-            else if (File.Exists(Environment.ExpandEnvironmentVariables(@"%WINDIR%\System32\inetsrv\hwebcore.dll")) == false)
+            else if (Exists(@"%WINDIR%\System32\inetsrv\hwebcore.dll") == false)
                 Skip = "Needs the IIS Hostable Web Core feature.";
+            else if (Exists(@"%WINDIR%\System32\inetsrv\static.dll") == false)
+                Skip = "Needs the IIS Static Content feature.";
+        }
+
+    }
+
+    /// <summary>
+    /// A test that also runs ASP.NET in the hosted web core.
+    /// </summary>
+    public sealed class AspNetFactAttribute : HostedWebCoreFactAttribute
+    {
+
+        public AspNetFactAttribute()
+        {
+            var engine = Environment.Is64BitProcess
+                ? @"%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\webengine4.dll"
+                : @"%WINDIR%\Microsoft.NET\Framework\v4.0.30319\webengine4.dll";
+
+            if (Skip == null && Exists(engine) == false)
+                Skip = "Needs ASP.NET 4.";
         }
 
     }

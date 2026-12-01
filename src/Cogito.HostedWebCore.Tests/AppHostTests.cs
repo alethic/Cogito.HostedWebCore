@@ -178,7 +178,7 @@ namespace Cogito.HostedWebCore.Tests
             }
         }
 
-        [HostedWebCoreFact]
+        [AspNetFact]
         public void Runs_aspx_pages_and_follows_edits_to_the_site()
         {
             using (var site = new TestSite())
