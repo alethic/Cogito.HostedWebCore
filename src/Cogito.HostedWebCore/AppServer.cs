@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -16,16 +17,28 @@ namespace Cogito.HostedWebCore
 
         static readonly object sync = new object();
         static readonly string HWEBCORE = Environment.ExpandEnvironmentVariables(@"%WINDIR%\system32\inetsrv\hwebcore.dll");
-        static readonly string SYSTEM_WEB_CONFIG = Environment.ExpandEnvironmentVariables(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), @"config\web.config"));
 
         /// <summary>
         /// Initializes the static instance.
         /// </summary>
         static AppServer()
         {
-            RootWebConfigPath = Environment.ExpandEnvironmentVariables(SYSTEM_WEB_CONFIG);
+            RootWebConfigPath = DefaultRootWebConfigPath;
             InstanceName = Guid.NewGuid().ToString();
         }
+
+        /// <summary>
+        /// Path of the machine's root Web.config for ASP.NET 4, matching the bitness of this process. ASP.NET runs on
+        /// .NET Framework even when the host does not, so this is the .NET Framework's file on every target.
+        /// </summary>
+        internal static string DefaultRootWebConfigPath =>
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                "Microsoft.NET",
+                Environment.Is64BitProcess ? "Framework64" : "Framework",
+                "v4.0.30319",
+                "Config",
+                "web.config");
 
         /// <summary>
         /// Path to the applicationHost.config file used to configure the IIS instance. The default value of this
@@ -151,21 +164,36 @@ namespace Cogito.HostedWebCore
             static FnWebCoreShutdown WebCoreShutdown;
 
             /// <summary>
-            /// Initializes the static instance.
+            /// Loads the native library on first activation, so asking whether the core is running never needs it,
+            /// and a machine without it gets a clear error instead of a type initialization failure.
             /// </summary>
-            static HostedWebCoreInternal()
+            static void EnsureLoaded()
             {
+                if (WebCoreActivate != null)
+                    return;
+
                 var hwc = NativeMethods.LoadLibrary(HWEBCORE);
                 if (hwc == IntPtr.Zero)
-                    throw new InvalidOperationException("Error returned from LoadLibrary for Hosted Web Core.");
+                    throw new AppHostException($"Unable to load the IIS Hostable Web Core from {HWEBCORE}. Ensure the IIS Hostable Web Core feature is installed.", new Win32Exception(Marshal.GetLastWin32Error()));
 
-                WebCoreActivate = (FnWebCoreActivate)Marshal.GetDelegateForFunctionPointer(
-                    NativeMethods.GetProcAddress(hwc, "WebCoreActivate"),
-                    typeof(FnWebCoreActivate));
+                WebCoreShutdown = GetExport<FnWebCoreShutdown>(hwc, "WebCoreShutdown");
+                WebCoreActivate = GetExport<FnWebCoreActivate>(hwc, "WebCoreActivate");
+            }
 
-                WebCoreShutdown = (FnWebCoreShutdown)Marshal.GetDelegateForFunctionPointer(
-                    NativeMethods.GetProcAddress(hwc, "WebCoreShutdown"),
-                    typeof(FnWebCoreShutdown));
+            /// <summary>
+            /// Gets a delegate for a function exported by the native library.
+            /// </summary>
+            /// <typeparam name="T"></typeparam>
+            /// <param name="module"></param>
+            /// <param name="name"></param>
+            /// <returns></returns>
+            static T GetExport<T>(IntPtr module, string name)
+            {
+                var proc = NativeMethods.GetProcAddress(module, name);
+                if (proc == IntPtr.Zero)
+                    throw new AppHostException($"The IIS Hostable Web Core at {HWEBCORE} does not export {name}.", new Win32Exception(Marshal.GetLastWin32Error()));
+
+                return Marshal.GetDelegateForFunctionPointer<T>(proc);
             }
 
             /// <summary>
@@ -181,6 +209,8 @@ namespace Cogito.HostedWebCore
             /// <param name="instanceName">Name for this instance</param>
             public static void Activate(string appHostConfig, string rootWebConfig, string instanceName)
             {
+                EnsureLoaded();
+
                 int hr = WebCoreActivate(appHostConfig, rootWebConfig, instanceName);
                 if (hr != 0)
                     Marshal.ThrowExceptionForHR(hr);
@@ -206,11 +236,11 @@ namespace Cogito.HostedWebCore
             static class NativeMethods
             {
 
-                [DllImport("kernel32.dll")]
-                internal static extern IntPtr LoadLibrary(String dllname);
+                [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+                internal static extern IntPtr LoadLibrary(string dllname);
 
-                [DllImport("kernel32.dll")]
-                internal static extern IntPtr GetProcAddress(IntPtr hModule, String procname);
+                [DllImport("kernel32.dll", CharSet = CharSet.Ansi, ExactSpelling = true, SetLastError = true)]
+                internal static extern IntPtr GetProcAddress(IntPtr hModule, string procname);
 
             }
 

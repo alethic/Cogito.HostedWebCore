@@ -51,11 +51,21 @@ The generated files go to `%TEMP%\<pid>.Web.config` and `%TEMP%\<pid>.Applicatio
 unless you name other paths with `SetWebConfigPath` and `SetAppConfigPath`.
 
 `ConfigureWeb` and `ConfigureApp` take a path, a `Stream`, an `XDocument` or an `XElement`. Called
-with only a callback, they start from the machine's own root `Web.config` and IIS
-`applicationHost.config`. That needs .NET Framework, and administrator rights to read
-`applicationHost.config`.
+with only a callback, they start from the machine's own files. For `ConfigureWeb` that is .NET
+Framework 4's root `Web.config`, which ASP.NET uses whatever runtime the host is on. For
+`ConfigureApp` it is IIS's `applicationHost.config`, which needs administrator rights to read.
 
 The configuration builders come from `Cogito.IIS.Configuration` and `Cogito.Web.Configuration`.
+
+## Changes while running
+
+Edits to a site's files are picked up as they are under IIS. Static files are served fresh, an
+edited page is recompiled, and a change to an application's `web.config` restarts that application.
+
+Sites and bindings are read when the host starts, so changing them needs a new host. A host can
+`Stop` and `Start` again in the same process for static content. ASP.NET can't: once it has served a
+request, it fails every later request in that process with a 500. A host serving ASP.NET should
+restart the process instead.
 
 ## License
 

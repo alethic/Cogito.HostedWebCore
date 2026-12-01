@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Xml.Linq;
 
 using Cogito.IIS.Configuration;
@@ -15,7 +14,7 @@ namespace Cogito.HostedWebCore
     public class AppHostBuilder
     {
 
-        readonly static string DEFAULT_WEB_CONFIG = Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), @"config\web.config");
+        readonly static string DEFAULT_WEB_CONFIG = AppServer.DefaultRootWebConfigPath;
         readonly static string DEFAULT_APP_CONFIG = Environment.ExpandEnvironmentVariables(@"%windir%\System32\inetsrv\Config\applicationHost.config");
 
         WebConfigurator rootWebConfigurator;
@@ -89,9 +88,11 @@ namespace Cogito.HostedWebCore
         /// <returns></returns>
         public AppHostBuilder ConfigureWeb(XElement rootWebConfig, Action<WebConfigurator> configure = null)
         {
-            if (rootWebConfig != null)
-                configure?.Invoke(rootWebConfigurator = new WebConfigurator(rootWebConfig));
+            if (rootWebConfig == null)
+                throw new ArgumentNullException(nameof(rootWebConfig));
 
+            rootWebConfigurator = new WebConfigurator(rootWebConfig);
+            configure?.Invoke(rootWebConfigurator);
             return this;
         }
 
@@ -159,7 +160,8 @@ namespace Cogito.HostedWebCore
             if (appHostConfig == null)
                 throw new ArgumentNullException(nameof(appHostConfig));
 
-            configure?.Invoke(appHostConfigurator = new AppHostConfigurator(appHostConfig));
+            appHostConfigurator = new AppHostConfigurator(appHostConfig);
+            configure?.Invoke(appHostConfigurator);
             return this;
         }
 
