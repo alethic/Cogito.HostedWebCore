@@ -18,9 +18,10 @@ The dist project stages packages into `dist/nuget` and test suites into
 
 The suites use xunit. Tests that start the IIS Hostable Web Core use the sample's
 `ApplicationHost.config`, trimmed to the IIS modules installed on the machine. They are skipped where
-Windows, the Hostable Web Core or IIS static content is missing; GitHub's Windows runners have all
-three. ASP.NET can't start again in a process once it has served a request, so only one of those tests
-serves `.aspx`; the rest use static files.
+Windows, the Hostable Web Core or IIS static content is missing. GitHub's Windows runners have the
+Hostable Web Core only, so the workflow installs IIS static content and ASP.NET 4.8 before running
+that suite there. ASP.NET can't start again in a process once it has served a request, so only one of
+those tests serves `.aspx`; the rest use static files.
 
 `src/Cogito.HostedWebCore.Sample` is a sample host that serves `wwwroot` on `http://localhost:11010/`.
 It needs Windows with the IIS Hostable Web Core feature enabled.

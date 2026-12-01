@@ -107,6 +107,12 @@ jobs:
         name: tests
     - name: Restore Tests
       run: tar xzvf tests.tar.gz
+    # The runner image has the Hostable Web Core but not IIS static content, so without this step the
+    # tests that start the hosted web core skip. ASP.NET 4.8 is for the test that serves .aspx.
+    - name: Install IIS Features
+      if: matrix.sys == 'win-x64' && startsWith(matrix.run, 'Cogito.HostedWebCore.Tests')
+      shell: powershell
+      run: Install-WindowsFeature -Name Web-WHC, Web-Static-Content, Web-Asp-Net45
     - name: Execute Tests
       timeout-minutes: 120
       shell: pwsh
