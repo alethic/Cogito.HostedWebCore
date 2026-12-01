@@ -208,7 +208,7 @@ namespace Cogito.Web.Configuration
         /// <returns></returns>
         public WebSystemWebHttpRuntimeConfigurator RequestLengthDiskThreshold(int? value)
         {
-            return SetAttributeValue("relaxedUrlToFileSystemMapping", value);
+            return SetAttributeValue("requestLengthDiskThreshold", value);
         }
 
         /// <summary>

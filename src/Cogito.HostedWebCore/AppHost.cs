@@ -27,6 +27,10 @@ namespace Cogito.HostedWebCore
         readonly IList<Action<AppHost>> onStoppedHooks;
         readonly ILogger logger;
 
+        bool started;
+        string writtenRootWebConfigPath;
+        string writtenAppHostConfigPath;
+
         /// <summary>
         /// Initializes a new instance.
         /// </summary>
@@ -66,42 +70,27 @@ namespace Cogito.HostedWebCore
         {
             lock (sync)
             {
+                // check before writing anything, so a refused start leaves the running host's files alone
+                if (started || AppServer.IsActivated)
+                    throw new AppHostException("AppHost is already activated within this process.");
+
                 try
                 {
-                    try
+                    if (rootWebConfig != null)
                     {
-                        if (rootWebConfig != null)
-                        {
-                            if (TemporaryRootWebConfigPath != null)
-                                AppServer.RootWebConfigPath = TemporaryRootWebConfigPath;
-
-                            rootWebConfig.Save(AppServer.RootWebConfigPath);
-                        }
-                    }
-                    catch (IOException e)
-                    {
-                        throw new AppHostException("Unable to save web host configuration.", e);
-                    }
-                    try
-                    {
-                        if (appHostConfig != null)
-                        {
-                            if (TemporaryApplicationHostConfigPath != null)
-                                AppServer.ApplicationHostConfigPath = TemporaryApplicationHostConfigPath;
-
-                            appHostConfig.Save(AppServer.ApplicationHostConfigPath);
-                        }
-                    }
-                    catch (IOException e)
-                    {
-                        throw new AppHostException("Unable to save app host configuration.", e);
+                        writtenRootWebConfigPath = SaveConfig(rootWebConfig, TemporaryRootWebConfigPath, nameof(TemporaryRootWebConfigPath), "web host");
+                        AppServer.RootWebConfigPath = writtenRootWebConfigPath;
                     }
 
-                    if (AppServer.IsActivated)
-                        throw new AppHostException("AppHost is already activated within this process.");
+                    if (appHostConfig != null)
+                    {
+                        writtenAppHostConfigPath = SaveConfig(appHostConfig, TemporaryApplicationHostConfigPath, nameof(TemporaryApplicationHostConfigPath), "app host");
+                        AppServer.ApplicationHostConfigPath = writtenAppHostConfigPath;
+                    }
 
                     LogStart();
                     AppServer.Start();
+                    started = true;
 
                     // invoke the on-started hooks
                     foreach (var h in onStartedHooks ?? Enumerable.Empty<Action<AppHost>>())
@@ -109,11 +98,48 @@ namespace Cogito.HostedWebCore
                 }
                 catch
                 {
-                    // any sort of failures and we should attempt to clean up our config files
-                    TryRemoveConfigFiles();
+                    // undo a partial start: stop the server if this instance started it, then remove the files it wrote
+                    if (started)
+                    {
+                        try
+                        {
+                            AppServer.Stop();
+                        }
+                        catch (Exception e)
+                        {
+                            logger?.LogWarning(e, "Unable to stop AppHost after a failed start.");
+                        }
 
+                        started = false;
+                    }
+
+                    TryRemoveConfigFiles();
                     throw;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Saves a configuration document to the given path, and returns the path.
+        /// </summary>
+        /// <param name="config"></param>
+        /// <param name="path"></param>
+        /// <param name="propertyName"></param>
+        /// <param name="description"></param>
+        /// <returns></returns>
+        static string SaveConfig(XDocument config, string path, string propertyName, string description)
+        {
+            if (string.IsNullOrEmpty(path))
+                throw new AppHostException($"{propertyName} must be set to write the {description} configuration.");
+
+            try
+            {
+                config.Save(path);
+                return path;
+            }
+            catch (IOException e)
+            {
+                throw new AppHostException($"Unable to save {description} configuration.", e);
             }
         }
 
@@ -122,7 +148,7 @@ namespace Cogito.HostedWebCore
         /// </summary>
         void LogStart()
         {
-            if (logger != null)
+            if (logger != null && appHostConfig != null)
                 foreach (var site in appHostConfig.Root
                         .Elements("system.applicationHost")
                         .Elements("sites")
@@ -151,8 +177,8 @@ namespace Cogito.HostedWebCore
                 }).ToArray(),
                 Bindings = xml.Elements("bindings").Elements("binding").Select(binding => new
                 {
-                    Protocol = binding.Attribute("protocol"),
-                    BindingInformation = binding.Attribute("bindingInformation")
+                    Protocol = (string)binding.Attribute("protocol"),
+                    BindingInformation = (string)binding.Attribute("bindingInformation")
                 }).ToArray(),
             };
 
@@ -182,56 +208,58 @@ namespace Cogito.HostedWebCore
         {
             lock (sync)
             {
-                if (AppServer.IsActivated == false)
+                // only the instance that started the server may stop it
+                if (started == false)
                     return;
 
                 logger?.LogInformation("Stopping AppHost...");
 
-                try
-                {
-                    AppServer.Stop();
+                // if shutdown fails the server may still be running, so its files stay and Stop can be retried
+                AppServer.Stop();
+                started = false;
+                TryRemoveConfigFiles();
 
-                    // invoke the on-stopped hooks
-                    foreach (var h in onStoppedHooks ?? Enumerable.Empty<Action<AppHost>>())
-                        h?.Invoke(this);
-                }
-                finally
-                {
-                    TryRemoveConfigFiles();
-                }
+                // invoke the on-stopped hooks
+                foreach (var h in onStoppedHooks ?? Enumerable.Empty<Action<AppHost>>())
+                    h?.Invoke(this);
             }
         }
 
         /// <summary>
-        /// Attempts to remove any temporary configuration files.
+        /// Attempts to remove the temporary configuration files this instance wrote, and only those.
         /// </summary>
         void TryRemoveConfigFiles()
         {
-            try
-            {
-                if (AppServer.RootWebConfigPath != null && File.Exists(AppServer.RootWebConfigPath))
-                    File.Delete(AppServer.RootWebConfigPath);
-            }
-            catch (Exception e)
-            {
-                logger?.LogWarning(e, "Unable to delete temporary web config file.");
-            }
+            TryRemoveFile(ref writtenRootWebConfigPath, "web config");
+            TryRemoveFile(ref writtenAppHostConfigPath, "application host");
+        }
+
+        /// <summary>
+        /// Attempts to remove a file this instance wrote, forgetting it once it is gone.
+        /// </summary>
+        /// <param name="path"></param>
+        /// <param name="description"></param>
+        void TryRemoveFile(ref string path, string description)
+        {
+            if (path == null)
+                return;
 
             try
             {
-                if (AppServer.ApplicationHostConfigPath != null && File.Exists(AppServer.ApplicationHostConfigPath))
-                    File.Delete(AppServer.ApplicationHostConfigPath);
+                if (File.Exists(path))
+                    File.Delete(path);
+
+                path = null;
             }
             catch (Exception e)
             {
-                logger?.LogWarning(e, "Unable to delete temporary application host file.");
+                logger?.LogWarning(e, "Unable to delete temporary {Description} file {Path}.", description, path);
             }
         }
 
         /// <summary>
-        /// Runs the web host.
+        /// Runs the web host until the token is cancelled.
         /// </summary>
-        /// <param name="logger"></param>
         /// <param name="cancellationToken"></param>
         public async Task RunAsync(CancellationToken cancellationToken = default)
         {
@@ -241,7 +269,7 @@ namespace Cogito.HostedWebCore
 
                 while (cancellationToken.IsCancellationRequested == false)
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(5));
+                    await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
 
                     if (AppServer.IsActivated == false)
                         throw new AppHostException("Application host has unexpectedly stopped.");
@@ -258,9 +286,8 @@ namespace Cogito.HostedWebCore
         }
 
         /// <summary>
-        /// Runs the web host.
+        /// Runs the web host until the token is cancelled.
         /// </summary>
-        /// <param name="logger"></param>
         /// <param name="cancellationToken"></param>
         public void Run(CancellationToken cancellationToken = default)
         {
@@ -268,20 +295,11 @@ namespace Cogito.HostedWebCore
         }
 
         /// <summary>
-        /// Disposes of the instance.
+        /// Stops the web host if this instance started it.
         /// </summary>
         public void Dispose()
         {
             Stop();
-            GC.SuppressFinalize(this);
-        }
-
-        /// <summary>
-        /// Finalizes the instance.
-        /// </summary>
-        ~AppHost()
-        {
-            Dispose();
         }
 
     }

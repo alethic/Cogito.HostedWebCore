@@ -41,13 +41,13 @@ namespace Cogito.IIS.Configuration
         }
 
         /// <summary>
-        /// Specifies how long (in minutes) a worker process should run idle if no new requests are received and the worker process is not processing requests. After the allocated time passes, the worker process should request that it be shut down by the WWW service.
+        /// Specifies how long a worker process should run idle if no new requests are received and the worker process is not processing requests. After the allocated time passes, the worker process should request that it be shut down by the WWW service.
         /// </summary>
         /// <param name="value"></param>
         /// <returns></returns>
         public AppHostApplicationPoolProcessModelConfigurator IdleTimeout(TimeSpan? value)
         {
-            return SetAttributeValue("idleTimeout", value?.TotalMinutes.ToString());
+            return SetAttributeValue("idleTimeout", value?.ToString());
         }
 
         /// <summary>

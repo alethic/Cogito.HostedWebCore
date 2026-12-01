@@ -181,11 +181,11 @@ namespace Cogito.Web.Configuration
         /// <summary>
         /// Sets the 'timeout' attribute.
         /// </summary>
-        /// <param name="seconds"></param>
+        /// <param name="minutes"></param>
         /// <returns></returns>
-        public WebSystemWebSessionStateConfigurator Timeout(int seconds)
+        public WebSystemWebSessionStateConfigurator Timeout(int minutes)
         {
-            return Timeout(TimeSpan.FromSeconds(seconds));
+            return Timeout(TimeSpan.FromMinutes(minutes));
         }
 
         /// <summary>

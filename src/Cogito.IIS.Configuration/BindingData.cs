@@ -38,10 +38,6 @@ namespace Cogito.IIS.Configuration
         /// </summary>
         public string BindingInformation { get; set; }
 
-        public object Yield()
-        {
-            throw new NotImplementedException();
-        }
     }
 
 }

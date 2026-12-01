@@ -85,23 +85,36 @@ namespace Cogito.IIS.Configuration
             if (id < 0)
                 throw new ArgumentOutOfRangeException(nameof(id));
 
-            var e = element
-                .Elements("system.applicationHost")
-                .Elements("sites")
+            var sites = element
+                .ElementOrAdd("system.applicationHost")
+                .ElementOrAdd("sites");
+
+            var e = sites
                 .Elements("site")
-                .FirstOrDefault(i => (int)i.Attribute("id") == id);
+                .FirstOrDefault(i => (int?)i.Attribute("id") == id);
             if (e == null)
-                element.Add(e =
+                sites.Add(e =
                     new XElement("site",
+                        new XAttribute("name", $"Site{id}"),
                         new XAttribute("id", id)));
 
             configure?.Invoke(new AppHostSiteConfigurator(e));
             return this;
         }
 
+        /// <summary>
+        /// Configures the central log file settings.
+        /// </summary>
+        /// <param name="configure"></param>
+        /// <returns></returns>
         public AppHostConfigurator Log(Action<AppHostLogConfigurator> configure = null)
         {
-            return this.Configure("log", e => configure?.Invoke(new AppHostLogConfigurator(e)));
+            var e = element
+                .ElementOrAdd("system.applicationHost")
+                .ElementOrAdd("log");
+
+            configure?.Invoke(new AppHostLogConfigurator(e));
+            return this;
         }
 
     }

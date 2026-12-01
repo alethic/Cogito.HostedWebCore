@@ -43,7 +43,7 @@ namespace Cogito.IIS.Configuration
         {
             Element.Add(
                 new XElement("add",
-                    new XAttribute("name", image),
+                    new XAttribute("name", moduleName),
                     new XAttribute("image", image)));
             return this;
         }

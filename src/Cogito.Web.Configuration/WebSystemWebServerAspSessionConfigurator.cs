@@ -44,7 +44,7 @@ namespace Cogito.Web.Configuration
 
         public WebSystemWebServerAspSessionConfigurator Timeout(TimeSpan time)
         {
-            return this.Configure(e => e.SetAttributeValue("timeout", time));
+            return this.Configure(e => e.SetAttributeValue("timeout", time.ToString()));
         }
 
         public WebSystemWebServerAspSessionConfigurator SetScriptFileCacheSize(uint value = 500)

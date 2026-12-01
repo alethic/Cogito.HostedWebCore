@@ -58,12 +58,12 @@ namespace Cogito.Web.Configuration
 
         public WebSystemWebServerAspLimitsConfigurator QueueConnectionTestTime(TimeSpan? value)
         {
-            return SetAttributeValue("queueConnectionTestTime", value);
+            return SetAttributeValue("queueConnectionTestTime", value?.ToString());
         }
 
         public WebSystemWebServerAspLimitsConfigurator QueueTimeout(TimeSpan? value)
         {
-            return SetAttributeValue("queueTimeout", value);
+            return SetAttributeValue("queueTimeout", value?.ToString());
         }
 
         public WebSystemWebServerAspLimitsConfigurator RequestQueueMax(uint? value)
@@ -73,7 +73,7 @@ namespace Cogito.Web.Configuration
 
         public WebSystemWebServerAspLimitsConfigurator ScriptTimeout(TimeSpan? value)
         {
-            return SetAttributeValue("scriptTimeout", value);
+            return SetAttributeValue("scriptTimeout", value?.ToString());
         }
 
     }

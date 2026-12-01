@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.Reflection;
 using System.Xml.Linq;
 
 using Cogito.Web.Configuration;
@@ -38,9 +37,10 @@ namespace Cogito.IIS.Configuration
             if (string.IsNullOrWhiteSpace(physicalPath))
                 throw new ArgumentException(nameof(physicalPath));
 
-            // build absolute path from current working directory
-            if (Path.IsPathRooted(physicalPath) == false)
-                physicalPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), physicalPath);
+            // a relative path is relative to the application's base directory; a path that is rooted once its
+            // environment variables are expanded is left as written, since IIS expands them itself
+            if (Path.IsPathRooted(Environment.ExpandEnvironmentVariables(physicalPath)) == false)
+                physicalPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, physicalPath));
 
             element.SetAttributeValue("physicalPath", physicalPath);
             return this;
