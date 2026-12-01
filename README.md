@@ -21,9 +21,11 @@ dotnet restore Cogito.HostedWebCore.slnx
 dotnet msbuild -p:Configuration=Release Cogito.HostedWebCore.dist.msbuildproj
 ```
 
-Packages are staged into `dist/nuget`.
+Packages are staged into `dist/nuget` and test suites into `dist/tests`; run a suite with
+`dotnet test -f <tfm> <path to its assembly>`. The tests that start the IIS Hostable Web Core run only
+on Windows with that feature installed.
 
-`src/Cogito.HostedWebCore.Tests` is a sample host, not a test suite. It serves its `wwwroot` on
+`src/Cogito.HostedWebCore.Sample` is a sample host. It serves its `wwwroot` on
 `http://localhost:11010/` and needs Windows with the IIS Hostable Web Core feature enabled.
 
 ## License

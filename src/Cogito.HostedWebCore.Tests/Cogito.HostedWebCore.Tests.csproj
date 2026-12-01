@@ -1,43 +1,30 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
-        <ApplicationIcon />
-        <OutputType>Exe</OutputType>
-        <StartupObject />
+        <TargetFrameworks>net10.0;net481</TargetFrameworks>
+        <IsPackable>false</IsPackable>
     </PropertyGroup>
 
     <ItemGroup>
-        <None Remove="wwwroot\test.html" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <Content Include="wwwroot\test.html">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.0" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
-    </ItemGroup>
-
-    <ItemGroup>
         <ProjectReference Include="..\Cogito.HostedWebCore\Cogito.HostedWebCore.csproj" />
-        <ProjectReference Include="..\Cogito.IIS.Configuration\Cogito.IIS.Configuration.csproj" />
     </ItemGroup>
 
+    <ItemGroup Condition=" '$(TargetFrameworkIdentifier)' == '.NETFramework' ">
+        <Reference Include="System.Net.Http" />
+    </ItemGroup>
+
+    <!-- the integration tests start the hosted web core from the sample's configuration templates -->
     <ItemGroup>
-        <None Update="ApplicationHost.config">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Update="Web.config">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Update="wwwroot\Default.aspx">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
+        <None Include="..\Cogito.HostedWebCore.Sample\ApplicationHost.config" Link="Templates\ApplicationHost.config" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\Cogito.HostedWebCore.Sample\Web.config" Link="Templates\Web.config" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+    <ItemGroup>
+      <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+      <PackageReference Include="xunit" Version="2.9.3" />
+      <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        <PrivateAssets>all</PrivateAssets>
+      </PackageReference>
     </ItemGroup>
 
 </Project>

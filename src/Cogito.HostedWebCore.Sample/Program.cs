@@ -7,7 +7,7 @@ using Cogito.Web.Configuration;
 
 using Microsoft.Extensions.Logging;
 
-namespace Cogito.HostedWebCore.Tests
+namespace Cogito.HostedWebCore.Sample
 {
 
     public static class Program

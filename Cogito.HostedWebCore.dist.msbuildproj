@@ -13,6 +13,10 @@
             <Targets>dist%5Cdist-nuget:Publish</Targets>
             <Properties>PublishDir=$(DistDir)\nuget</Properties>
         </TargetsForPublish>
+        <TargetsForPublish Include="$(SolutionFile)">
+            <Targets>dist%5Cdist-tests:Publish</Targets>
+            <Properties>PublishDir=$(DistDir)\tests</Properties>
+        </TargetsForPublish>
     </ItemGroup>
 
     <Target Name="Publish">

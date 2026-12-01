@@ -64,6 +64,16 @@ namespace Cogito.HostedWebCore
         public string TemporaryApplicationHostConfigPath { get; set; } = Path.Combine(Path.GetTempPath(), Process.GetCurrentProcess().Id + ".ApplicationHost.config");
 
         /// <summary>
+        /// The root Web.config this host writes when it starts, or <c>null</c> to use <see cref="AppServer.RootWebConfigPath"/> as it is.
+        /// </summary>
+        internal XDocument RootWebConfig => rootWebConfig;
+
+        /// <summary>
+        /// The ApplicationHost.config this host writes when it starts.
+        /// </summary>
+        internal XDocument AppHostConfig => appHostConfig;
+
+        /// <summary>
         /// Starts the web host.
         /// </summary>
         public void Start()

@@ -17,4 +17,8 @@
         <ProjectReference Include="..\Cogito.Web.Configuration\Cogito.Web.Configuration.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="Cogito.HostedWebCore.Tests" />
+    </ItemGroup>
+
 </Project>

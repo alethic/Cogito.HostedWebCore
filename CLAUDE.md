@@ -13,8 +13,14 @@ dotnet restore Cogito.HostedWebCore.slnx
 dotnet msbuild -p:Configuration=Release Cogito.HostedWebCore.dist.msbuildproj
 ```
 
-The dist project stages packages into `dist/nuget`. There are no test suites.
-`src/Cogito.HostedWebCore.Tests` is a sample host that serves `wwwroot` on `http://localhost:11010/`.
+The dist project stages packages into `dist/nuget` and test suites into
+`dist/tests/<suite>/<tfm>`; run a suite with `dotnet test -f <tfm> <path to its assembly>`.
+
+The suites use xunit. Tests that start the IIS Hostable Web Core are skipped unless that Windows
+feature is installed, as on GitHub's runners. ASP.NET can't start again in a process once it has
+served a request, so only one of those tests serves `.aspx`; the rest use static files.
+
+`src/Cogito.HostedWebCore.Sample` is a sample host that serves `wwwroot` on `http://localhost:11010/`.
 It needs Windows with the IIS Hostable Web Core feature enabled.
 
 ## Conventions

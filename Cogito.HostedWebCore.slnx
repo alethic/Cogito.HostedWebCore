@@ -10,10 +10,14 @@
     <File Path="README.md" />
   </Folder>
   <Project Path="src/Cogito.HostedWebCore/Cogito.HostedWebCore.csproj" />
+  <Project Path="src/Cogito.HostedWebCore.Sample/Cogito.HostedWebCore.Sample.csproj" />
   <Project Path="src/Cogito.HostedWebCore.Tests/Cogito.HostedWebCore.Tests.csproj" />
   <Project Path="src/Cogito.IIS.Configuration/Cogito.IIS.Configuration.csproj" />
+  <Project Path="src/Cogito.IIS.Configuration.Tests/Cogito.IIS.Configuration.Tests.csproj" />
   <Project Path="src/Cogito.Web.Configuration/Cogito.Web.Configuration.csproj" />
+  <Project Path="src/Cogito.Web.Configuration.Tests/Cogito.Web.Configuration.Tests.csproj" />
   <Folder Name="/dist/">
     <Project Path="src/dist-nuget/dist-nuget.csproj" />
+    <Project Path="src/dist-tests/dist-tests.csproj" />
   </Folder>
 </Solution>
