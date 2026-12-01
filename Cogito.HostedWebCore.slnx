@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path=".github/workflows/Cogito.HostedWebCore.yml" />
+    <File Path="Cogito.HostedWebCore.dist.msbuildproj" />
+    <File Path="Directory.Build.props" />
+    <File Path="GitVersion.yml" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="src/Cogito.HostedWebCore/Cogito.HostedWebCore.csproj" />
+  <Project Path="src/Cogito.HostedWebCore.Tests/Cogito.HostedWebCore.Tests.csproj" />
+  <Project Path="src/Cogito.IIS.Configuration/Cogito.IIS.Configuration.csproj" />
+  <Project Path="src/Cogito.Web.Configuration/Cogito.Web.Configuration.csproj" />
+  <Folder Name="/dist/">
+    <Project Path="src/dist-nuget/dist-nuget.csproj" />
+  </Folder>
+</Solution>

@@ -1,38 +1,31 @@
 # Cogito.HostedWebCore
-Mechanism to launch the IIS Hosted Web Core.
 
-https://www.nuget.org/packages/Cogito.HostedWebCore
+[![Build](https://github.com/alethic/Cogito.HostedWebCore/actions/workflows/Cogito.HostedWebCore.yml/badge.svg)](https://github.com/alethic/Cogito.HostedWebCore/actions/workflows/Cogito.HostedWebCore.yml)
 
-
-```
-new AppHostBuilder()
-    .UseLogger(logger)
-    .ConfigureWeb(typeof(AppHostBuilder).Assembly.GetManifestResourceStream("Web.config"), w => w
-        .Element.Element("system.web")
-            .Element("compilation")
-                .SetAttributeValue("tempDirectory", Environment.ExpandEnvironmentVariables(@"%TEMP%\Temporary ASP.NET Files")))
-    .ConfigureApp(typeof(AppHostBuilder).Assembly.GetManifestResourceStream("ApplicationHost.config"), h => h
-        .Site(1, s => s
-            .RemoveBindings()
-            .AddBinding(protocol, bindingInformation)
-            .Application("/", a => a
-                .VirtualDirectory("/", v => v
-                    .UsePhysicalPath(NormalizePath(@"C:\Path\To\WebApp1")))
-                .VirtualDirectory("/Temp", v => v
-                    .UsePhysicalPath(NormalizePath(config?.TempPath ?? throw new Exception("Missing Web TempPath configuration.")))))
-            .Application("/VApp1", a => a
-                .VirtualDirectory("/", v => v
-                    .UsePhysicalPath(NormalizePath(@"C:\Path\To\WebApp2"))))
-            .Application("/VApp2", a => a
-                .VirtualDirectory("/", v => v
-                    .UsePhysicalPath(NormalizePath(@"C:\Path\To\WebAPp3"))))));
-```
+Host the IIS request pipeline in your own process, configured in code.
 
 ## Packages
 
-| Package | Version |
-| --- | --- |
-| [Cogito.HostedWebCore](https://www.nuget.org/packages/Cogito.HostedWebCore) | [![NuGet](https://img.shields.io/nuget/v/Cogito.HostedWebCore.svg)](https://www.nuget.org/packages/Cogito.HostedWebCore) |
-| [Cogito.HostedWebCore.ServiceFabric](https://www.nuget.org/packages/Cogito.HostedWebCore.ServiceFabric) | [![NuGet](https://img.shields.io/nuget/v/Cogito.HostedWebCore.ServiceFabric.svg)](https://www.nuget.org/packages/Cogito.HostedWebCore.ServiceFabric) |
-| [Cogito.IIS.Configuration](https://www.nuget.org/packages/Cogito.IIS.Configuration) | [![NuGet](https://img.shields.io/nuget/v/Cogito.IIS.Configuration.svg)](https://www.nuget.org/packages/Cogito.IIS.Configuration) |
-| [Cogito.Web.Configuration](https://www.nuget.org/packages/Cogito.Web.Configuration) | [![NuGet](https://img.shields.io/nuget/v/Cogito.Web.Configuration.svg)](https://www.nuget.org/packages/Cogito.Web.Configuration) |
+**[Cogito.HostedWebCore](https://www.nuget.org/packages/Cogito.HostedWebCore)** — Starts and stops the IIS Hostable Web Core from configuration built in code.
+
+**[Cogito.IIS.Configuration](https://www.nuget.org/packages/Cogito.IIS.Configuration)** — A fluent API for editing `applicationHost.config`.
+
+**[Cogito.Web.Configuration](https://www.nuget.org/packages/Cogito.Web.Configuration)** — A fluent API for editing `Web.config`.
+
+Each package carries its own README with the detail; the links above go to nuget.org.
+
+## Building
+
+```shell
+dotnet restore Cogito.HostedWebCore.slnx
+dotnet msbuild -p:Configuration=Release Cogito.HostedWebCore.dist.msbuildproj
+```
+
+Packages are staged into `dist/nuget`.
+
+`src/Cogito.HostedWebCore.Tests` is a sample host, not a test suite. It serves its `wwwroot` on
+`http://localhost:11010/` and needs Windows with the IIS Hostable Web Core feature enabled.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
